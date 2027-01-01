@@ -1,0 +1,32 @@
+{
+  "id": "./admin.html",
+  "name": "Net Box Admin Panel",
+  "short_name": "NB Admin",
+  "description": "Owner control panel to manage Net Box ads, UPI payments, VIP users, and remote app updates.",
+  "start_url": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090a10",
+  "theme_color": "#0b0c12",
+  "icons": [
+    {
+      "src": "./admin-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./admin-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
