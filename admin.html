@@ -150,7 +150,7 @@ const DEFAULT_BANNER = `<script>
 <\/script>
 <script data-cfasync="false" src="https://bancadeltempoidea.org/22/bdc7932cf7dbb7087ebd1bf9311e996b"><\/script>`;
 
-const PLAN_DAYS = { monthly: 30, yearly: 365, lifetime: 36500 };
+const PLAN_DAYS = { offer4: 25, monthly: 30, yearly: 365, lifetime: 36500 };
 
 const app = initializeApp(FB_CFG);
 const auth = getAuth(app);
@@ -482,7 +482,7 @@ function renderUsersTab() {
       <div class="grid3">
         <label class="fld">User Firebase UID<input id="mUid" placeholder="Paste user UID"></label>
         <label class="fld">Email (optional)<input id="mEmail" type="email" placeholder="user@gmail.com"></label>
-        <label class="fld">Plan<select id="mPlan"><option value="monthly">Monthly (30 days)</option><option value="yearly">Yearly (365 days)</option><option value="lifetime">Lifetime</option></select></label>
+        <label class="fld">Plan<select id="mPlan"><option value="offer4">Starter Offer (₹4 · 25 days)</option><option value="monthly">Monthly (30 days)</option><option value="yearly">Yearly (365 days)</option><option value="lifetime">Lifetime</option></select></label>
       </div>
       <div class="actions">
         <button type="button" class="btn btn-gold" id="mGrant">Activate VIP</button>
