@@ -73,7 +73,7 @@ textarea{min-height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospac
   .grid2,.grid3{grid-template-columns:1fr}
 }
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 <header>
   <div class="brand">
@@ -228,17 +228,44 @@ const compressGalleryImage = file => new Promise((resolve, reject) => {
   reader.readAsDataURL(file);
 });
 
+const AD_SLOTS = [
+  { id: "appopen",  label: "App Open Fullscreen Popup", desc: "Puri screen 5s lock jab app open ho" },
+  { id: "home1",    label: "Home Top Banner",           desc: "Home screen carousel ke neeche" },
+  { id: "home2",    label: "Home Middle Banner",        desc: "Home rows ke beech me" },
+  { id: "home3",    label: "Home Bottom Banner",        desc: "All movies section ke upar" },
+  { id: "search",   label: "Search Page Banner",        desc: "Search box ke neeche" },
+  { id: "history",  label: "History Page Banner",       desc: "Watch history list ke upar" },
+  { id: "download", label: "Download Tab Banner",       desc: "In-App Downloads page par" },
+  { id: "stream1",  label: "Movie Modal Top Banner",    desc: "Player modal ke upar" },
+  { id: "stream2",  label: "Movie Modal Bottom Banner", desc: "Recommendations ke upar" },
+  { id: "midroll",  label: "Mid-Movie Popup Break",     desc: "Movie chalte waqt beech me popup" }
+];
+const emptySlot = id => ({
+  slotId: id,
+  mode: "default",
+  bannerCode: "",
+  sponsorTitle: "",
+  sponsorDesc: "",
+  sponsorCta: "Visit",
+  sponsorImg: "",
+  sponsorUrl: ""
+});
+
 const state = {
   user: null,
   isAdmin: false,
   tab: "requests",
   reqFilter: "pending",
+  openSlotId: "home1",
   requests: [],
   subs: [],
+  slots: Object.fromEntries(AD_SLOTS.map(s => [s.id, emptySlot(s.id)])),
   cfg: {
     adsEnabled: true,
     preRollSec: 5,
     preRollEvery: 1,
+    appOpenSec: 5,
+    midRollMin: 10,
     bannerCode: DEFAULT_BANNER,
     sponsorTitle: "",
     sponsorDesc: "",
@@ -248,6 +275,7 @@ const state = {
     upiId: DEFAULT_UPI,
     payeeName: "Net Box VIP",
     payUrl: "",
+    payQr: "",
     updateEnabled: false,
     updateVersion: "1.1",
     updateTitle: "New Update Available!",
@@ -271,20 +299,31 @@ async function checkIsAdmin(user) {
 async function loadAllData() {
   if (!state.isAdmin) return;
   try {
-    const [cfgSnap, reqSnap, subSnap] = await Promise.all([
+    const [cfgSnap, reqSnap, subSnap, slotSnap] = await Promise.all([
       getDoc(doc(db, "netboxConfig", "monetization")),
       getDocs(query(collection(db, "netboxPaymentRequests"), limit(50))),
-      getDocs(query(collection(db, "netboxSubscriptions"), limit(50)))
+      getDocs(query(collection(db, "netboxSubscriptions"), limit(50))),
+      getDocs(query(collection(db, "netboxAdSlots"), limit(20)))
     ]);
     if (cfgSnap.exists()) {
       const d = cfgSnap.data();
       state.cfg = {
         ...state.cfg,
         ...d,
+        appOpenSec: Number(d.appOpenSec) || 5,
+        midRollMin: Number(d.midRollMin) || 10,
         bannerCode: d.bannerCode || DEFAULT_BANNER,
         upiId: d.upiId || DEFAULT_UPI
       };
     }
+    const nextSlots = Object.fromEntries(AD_SLOTS.map(s => [s.id, emptySlot(s.id)]));
+    slotSnap.docs.forEach(docSnap => {
+      const d = docSnap.data();
+      if (d && nextSlots[docSnap.id]) {
+        nextSlots[docSnap.id] = { ...nextSlots[docSnap.id], ...d, slotId: docSnap.id };
+      }
+    });
+    state.slots = nextSlots;
     state.requests = reqSnap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -475,20 +514,108 @@ function renderUsersTab() {
     </div>`;
 }
 
+function slotBadgeMeta(mode) {
+  if (mode === "code") return { txt: "CUSTOM CODE", cls: "badge-approved" };
+  if (mode === "photo") return { txt: "CUSTOM PHOTO", cls: "badge-pending" };
+  if (mode === "off") return { txt: "OFF", cls: "badge-rejected" };
+  return { txt: "DEFAULT", cls: "badge-off" };
+}
+
+function renderSlotsTab() {
+  const customCount = AD_SLOTS.filter(m => (state.slots[m.id]?.mode || "default") !== "default").length;
+  return `
+    <div class="card">
+      <h2>
+        <span>Per-Banner Ad Slots (${customCount} customized / ${AD_SLOTS.length})</span>
+      </h2>
+      <p class="muted">Har banner aur popup par alag-alag Adsterra code ya apna gallery poster lagao — ya kisi slot ko OFF kar do. Save karte hi Net Box me live update ho jayega!</p>
+      ${AD_SLOTS.map(meta => {
+        const s = state.slots[meta.id] || emptySlot(meta.id);
+        const bm = slotBadgeMeta(s.mode);
+        const isOpen = state.openSlotId === meta.id;
+        const imgPreview = safeImgSrc(s.sponsorImg || "");
+        return `
+        <div class="item" data-slot-card="${esc(meta.id)}" style="${isOpen ? "border-color:rgba(251,191,36,.45)" : ""}">
+          <div class="item-top" style="align-items:center;cursor:pointer" data-slot-toggle="${esc(meta.id)}">
+            <div class="item-meta">
+              <b>${esc(meta.label)}</b>
+              <span>${esc(meta.desc)} · ID: <code>${esc(meta.id)}</code></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px">
+              <span class="badge ${bm.cls}">${bm.txt}</span>
+              <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px">${isOpen ? "Close" : "Edit"}</button>
+            </div>
+          </div>
+          ${isOpen ? `
+            <div style="display:grid;gap:10px;padding-top:8px;border-top:1px solid var(--line)">
+              <div class="pills">
+                ${[
+                  ["default", "Use Default"],
+                  ["code", "Custom Ad Code"],
+                  ["photo", "Gallery Photo"],
+                  ["off", "Turn OFF"]
+                ].map(([mKey, mLbl]) => `<button type="button" class="pill${s.mode === mKey ? " on" : ""}" data-slot-mode="${esc(meta.id)}" data-mode="${mKey}">${mLbl}</button>`).join("")}
+              </div>
+              ${s.mode === "default" ? `<p class="muted">Ye slot <b>Ads & UPI Settings</b> wala Global Default banner/poster dikhayega.</p>` : ""}
+              ${s.mode === "off" ? `<p class="muted" style="color:#fca5a5">Ye banner/popup sabhi users ke liye hide rahega.</p>` : ""}
+              ${s.mode === "code" ? `
+                <label class="fld">Custom HTML / Adsterra Code (sirf "${esc(meta.label)}" ke liye)
+                  <textarea id="slotCode_${esc(meta.id)}" placeholder="Paste unique Adsterra / ad network script here…">${esc(s.bannerCode)}</textarea>
+                </label>
+                <div class="actions">
+                  <button type="button" class="btn" data-slot-prev="${esc(meta.id)}">Preview Code</button>
+                  <button type="button" class="btn" data-slot-defcode="${esc(meta.id)}">Copy Default Code</button>
+                </div>
+                <div class="preview-box" id="slotPrevBox_${esc(meta.id)}">${s.bannerCode ? makePreviewIframe(s.bannerCode) : `<span class="muted">No custom code pasted yet</span>`}</div>
+              ` : ""}
+              ${s.mode === "photo" ? `
+                <div class="fld">Gallery Photo Poster (sirf "${esc(meta.label)}" ke liye)
+                  <div class="actions" style="align-items:center">
+                    <input type="file" id="slotFile_${esc(meta.id)}" accept="image/*" style="display:none" data-slot-file="${esc(meta.id)}">
+                    <button type="button" class="btn btn-blue" data-slot-pick="${esc(meta.id)}">Choose Photo from Gallery</button>
+                    <button type="button" class="btn btn-red" data-slot-clearimg="${esc(meta.id)}" style="${imgPreview ? "" : "display:none"}">Remove Photo</button>
+                  </div>
+                  <div class="preview-box" id="slotImgPrev_${esc(meta.id)}" style="min-height:84px">
+                    ${imgPreview ? `<img src="${esc(imgPreview)}" alt="Slot poster" style="max-height:140px;max-width:100%;border-radius:10px;object-fit:contain">` : `<span class="muted">No photo chosen yet</span>`}
+                  </div>
+                </div>
+                <div class="grid2">
+                  <label class="fld">Title (optional)<input id="slotTitle_${esc(meta.id)}" value="${esc(s.sponsorTitle)}" placeholder="Optional title"></label>
+                  <label class="fld">CTA Button (optional)<input id="slotCta_${esc(meta.id)}" value="${esc(s.sponsorCta || "Visit")}" placeholder="Visit"></label>
+                </div>
+                <label class="fld">Subtitle (optional)<input id="slotDesc_${esc(meta.id)}" value="${esc(s.sponsorDesc)}" placeholder="Short offer text"></label>
+                <label class="fld">Click Link (optional, https://)<input id="slotUrl_${esc(meta.id)}" type="url" value="${esc(s.sponsorUrl)}" placeholder="https://…"></label>
+              ` : ""}
+              <div class="actions">
+                <button type="button" class="btn btn-gold" data-slot-save="${esc(meta.id)}">Save This Slot Live</button>
+                <button type="button" class="btn" data-slot-reset="${esc(meta.id)}">Reset Default</button>
+              </div>
+              <p class="muted" id="slotMsg_${esc(meta.id)}"></p>
+            </div>
+          ` : ""}
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
 function renderSettingsTab() {
   const c = state.cfg;
   return `
     <div class="card">
-      <h2><span>Live Ads & Payment Config (Syncs to All Users)</span></h2>
+      <h2><span>Live Global Ads & Payment Config</span></h2>
       <label class="toggle-row">
-        <span>Show Ads to Free Users</span>
+        <span>Show Ads to Free Users (Master Switch)</span>
         <input type="checkbox" id="cAdsOn" ${c.adsEnabled ? "checked" : ""}>
       </label>
+      <div class="grid2">
+        <label class="fld">App Open Lock (seconds, 3–30)<input id="cAppOpen" type="number" min="3" max="30" value="${esc(c.appOpenSec || 5)}"></label>
+        <label class="fld">Mid-Movie Break (minutes, 1–60)<input id="cMidMin" type="number" min="1" max="60" value="${esc(c.midRollMin || 10)}"></label>
+      </div>
       <div class="grid2">
         <label class="fld">Pre-roll Countdown (seconds, 3–30)<input id="cSec" type="number" min="3" max="30" value="${esc(c.preRollSec)}"></label>
         <label class="fld">Show Pre-roll Every Nth Stream (1–10)<input id="cEvery" type="number" min="1" max="10" value="${esc(c.preRollEvery)}"></label>
       </div>
-      <label class="fld">Adsterra / External Banner Code (HTML)
+      <label class="fld">Default Adsterra / External Banner Code (HTML)
         <textarea id="cBanner">${esc(c.bannerCode)}</textarea>
       </label>
       <div class="actions">
@@ -537,6 +664,17 @@ function renderSettingsTab() {
         <label class="fld">Payee Name<input id="cPayee" value="${esc(c.payeeName)}" placeholder="Net Box VIP"></label>
       </div>
       <label class="fld">Razorpay / Stripe Payment Link (optional, https://)<input id="cPayUrl" type="url" value="${esc(c.payUrl)}" placeholder="https://…"></label>
+      <div class="fld">Payment QR Code (PhonePe / GPay / Paytm / SuperMoney — Recommended!)
+        <p class="muted">Personal UPI links par PhonePe/GPay security error dete hain — apna QR screenshot upload karo, users 100% bina error scan/pay kar payenge!</p>
+        <div class="actions" style="align-items:center">
+          <input type="file" id="cQrFile" accept="image/*" style="display:none">
+          <button type="button" class="btn btn-blue" id="cQrPickBtn">Upload QR Photo from Gallery</button>
+          <button type="button" class="btn btn-red" id="cQrImgClear" style="${safeImgSrc(c.payQr || "") ? "" : "display:none"}">Remove QR</button>
+        </div>
+        <div class="preview-box" id="cQrImgPreview" style="min-height:90px">
+          ${safeImgSrc(c.payQr || "") ? `<img src="${esc(safeImgSrc(c.payQr))}" alt="Payment QR preview" style="max-height:170px;max-width:100%;border-radius:10px;background:#fff;padding:6px;object-fit:contain">` : `<span class="muted">No QR photo uploaded yet</span>`}
+        </div>
+      </div>
       <div class="actions">
         <button type="button" class="btn btn-gold" id="cSave" style="padding:12px 18px">Save & Publish Live</button>
       </div>
@@ -553,23 +691,147 @@ function render() {
 
   const pendingCount = state.requests.filter(r => r.status === "pending").length;
   const activeVipCount = state.subs.filter(s => s.active && (s.plan === "lifetime" || s.untilMs > Date.now())).length;
+  const customSlotsCount = AD_SLOTS.filter(m => (state.slots[m.id]?.mode || "default") !== "default").length;
 
   $("#appRoot").innerHTML = `
     <div class="kpis">
       <div class="kpi"><span>Pending UTR</span><b style="color:var(--gold)">${pendingCount}</b></div>
       <div class="kpi"><span>Active VIP</span><b style="color:var(--green)">${activeVipCount}</b></div>
       <div class="kpi"><span>Global Ads</span><b style="color:${state.cfg.adsEnabled ? "var(--green)" : "var(--red)"}">${state.cfg.adsEnabled ? "ON" : "OFF"}</b></div>
-      <div class="kpi"><span>Pre-roll</span><b>${esc(state.cfg.preRollSec)}s</b></div>
+      <div class="kpi"><span>Custom Slots</span><b style="color:var(--blue)">${customSlotsCount}/${AD_SLOTS.length}</b></div>
     </div>
     <div class="tabs">
       <button type="button" class="tab${state.tab === "requests" ? " on" : ""}" data-tab="requests">Payment Requests (${pendingCount})</button>
+      <button type="button" class="tab${state.tab === "slots" ? " on" : ""}" data-tab="slots">Ad Slots (${AD_SLOTS.length})</button>
       <button type="button" class="tab${state.tab === "users" ? " on" : ""}" data-tab="users">VIP Users (${activeVipCount})</button>
-      <button type="button" class="tab${state.tab === "settings" ? " on" : ""}" data-tab="settings">Ads & UPI Settings</button>
+      <button type="button" class="tab${state.tab === "settings" ? " on" : ""}" data-tab="settings">Global Settings</button>
     </div>
-    ${state.tab === "requests" ? renderRequestsTab() : state.tab === "users" ? renderUsersTab() : renderSettingsTab()}
+    ${state.tab === "requests" ? renderRequestsTab() : state.tab === "slots" ? renderSlotsTab() : state.tab === "users" ? renderUsersTab() : renderSettingsTab()}
   `;
 
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+  document.querySelectorAll("[data-slot-toggle]").forEach(el => el.onclick = () => {
+    const id = el.dataset.slotToggle;
+    state.openSlotId = state.openSlotId === id ? "" : id;
+    render();
+  });
+  document.querySelectorAll("[data-slot-mode]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotMode;
+    const s = state.slots[id] || emptySlot(id);
+    // Preserve typed fields before re-render
+    const cEl = $("#slotCode_" + id); if (cEl) s.bannerCode = cEl.value;
+    const tEl = $("#slotTitle_" + id); if (tEl) s.sponsorTitle = tEl.value;
+    const dEl = $("#slotDesc_" + id); if (dEl) s.sponsorDesc = dEl.value;
+    const ctEl = $("#slotCta_" + id); if (ctEl) s.sponsorCta = ctEl.value;
+    const uEl = $("#slotUrl_" + id); if (uEl) s.sponsorUrl = uEl.value;
+    s.mode = b.dataset.mode;
+    state.slots[id] = s;
+    render();
+  });
+  document.querySelectorAll("[data-slot-prev]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotPrev;
+    const code = ($("#slotCode_" + id)?.value || "").trim();
+    const box = $("#slotPrevBox_" + id);
+    if (box) box.innerHTML = code ? makePreviewIframe(code) : `<span class="muted">No custom code pasted yet</span>`;
+  });
+  document.querySelectorAll("[data-slot-defcode]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotDefcode;
+    const ta = $("#slotCode_" + id);
+    const box = $("#slotPrevBox_" + id);
+    if (ta) ta.value = state.cfg.bannerCode || DEFAULT_BANNER;
+    if (box) box.innerHTML = makePreviewIframe(state.cfg.bannerCode || DEFAULT_BANNER);
+    toast("Default banner code copied — edit its zone key & Save.");
+  });
+  document.querySelectorAll("[data-slot-pick]").forEach(b => b.onclick = () => {
+    const f = $("#slotFile_" + b.dataset.slotPick);
+    if (f) f.click();
+  });
+  document.querySelectorAll("[data-slot-file]").forEach(inp => inp.onchange = async e => {
+    const id = inp.dataset.slotFile;
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const pickBtn = document.querySelector(`[data-slot-pick="${id}"]`);
+    if (pickBtn) { pickBtn.disabled = true; pickBtn.textContent = "Compressing…"; }
+    try {
+      const dataUrl = await compressGalleryImage(file);
+      state.slots[id] = { ...(state.slots[id] || emptySlot(id)), sponsorImg: dataUrl };
+      const prev = $("#slotImgPrev_" + id);
+      if (prev) prev.innerHTML = `<img src="${esc(dataUrl)}" alt="Slot poster" style="max-height:140px;max-width:100%;border-radius:10px;object-fit:contain">`;
+      const clr = document.querySelector(`[data-slot-clearimg="${id}"]`);
+      if (clr) clr.style.display = "inline-flex";
+      toast(`Photo ready (${Math.round(dataUrl.length / 1024)} KB) — tap Save This Slot Live.`);
+    } catch (err) {
+      toast(err.message || "Could not load photo.");
+    } finally {
+      if (pickBtn) { pickBtn.disabled = false; pickBtn.textContent = "Choose Photo from Gallery"; }
+      inp.value = "";
+    }
+  });
+  document.querySelectorAll("[data-slot-clearimg]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotClearimg;
+    state.slots[id] = { ...(state.slots[id] || emptySlot(id)), sponsorImg: "" };
+    const prev = $("#slotImgPrev_" + id);
+    if (prev) prev.innerHTML = `<span class="muted">No photo chosen yet</span>`;
+    b.style.display = "none";
+  });
+  document.querySelectorAll("[data-slot-reset]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.slotReset;
+    const msg = $("#slotMsg_" + id);
+    b.disabled = true;
+    try {
+      await deleteDoc(doc(db, "netboxAdSlots", id)).catch(() => {});
+      state.slots[id] = emptySlot(id);
+      toast(`"${id}" reset to Global Default!`);
+      render();
+    } catch (err) {
+      if (msg) msg.textContent = "Reset failed: " + (err.message || err);
+      b.disabled = false;
+    }
+  });
+  document.querySelectorAll("[data-slot-save]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.slotSave;
+    const s = state.slots[id] || emptySlot(id);
+    const msg = $("#slotMsg_" + id);
+    const bannerCode = ($("#slotCode_" + id)?.value ?? s.bannerCode ?? "").trim().slice(0, 4000);
+    const sponsorTitle = ($("#slotTitle_" + id)?.value ?? s.sponsorTitle ?? "").trim().slice(0, 120);
+    const sponsorDesc = ($("#slotDesc_" + id)?.value ?? s.sponsorDesc ?? "").trim().slice(0, 240);
+    const sponsorCta = ($("#slotCta_" + id)?.value ?? s.sponsorCta ?? "Visit").trim().slice(0, 40) || "Visit";
+    const sponsorUrl = ($("#slotUrl_" + id)?.value ?? s.sponsorUrl ?? "").trim();
+    const sponsorImg = safeImgSrc(s.sponsorImg || "");
+    if (s.mode === "code" && !bannerCode) {
+      if (msg) msg.textContent = "Custom Ad Code mode ke liye pehle HTML ad code paste karo.";
+      return;
+    }
+    if (s.mode === "photo" && !sponsorImg && !(sponsorTitle && sponsorUrl)) {
+      if (msg) msg.textContent = "Gallery Photo mode ke liye pehle ek photo choose karo.";
+      return;
+    }
+    if (sponsorUrl && !safeHttpUrl(sponsorUrl)) {
+      if (msg) msg.textContent = "Click Link https:// ya http:// se shuru hona chahiye.";
+      return;
+    }
+    const payload = {
+      slotId: id,
+      mode: s.mode || "default",
+      bannerCode,
+      sponsorTitle,
+      sponsorDesc,
+      sponsorCta,
+      sponsorImg,
+      sponsorUrl: sponsorUrl.slice(0, 500),
+      updatedAt: serverTimestamp()
+    };
+    b.disabled = true; b.textContent = "Saving…";
+    try {
+      await setDoc(doc(db, "netboxAdSlots", id), payload);
+      state.slots[id] = { ...payload };
+      toast(`Slot "${id}" live updated!`);
+      render();
+    } catch (err) {
+      if (msg) msg.textContent = "Save failed: " + (err.message || err);
+      b.disabled = false; b.textContent = "Save This Slot Live";
+    }
+  });
   document.querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { state.reqFilter = b.dataset.rf; render(); });
   document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); toast("UTR copied!"); }
@@ -633,6 +895,34 @@ function render() {
     spClr.style.display = "none";
   };
 
+  const qrPick = $("#cQrPickBtn");
+  const qrFile = $("#cQrFile");
+  const qrClr = $("#cQrImgClear");
+  const qrPrev = $("#cQrImgPreview");
+  if (qrPick && qrFile) qrPick.onclick = () => qrFile.click();
+  if (qrFile) qrFile.onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    qrPick.disabled = true; qrPick.textContent = "Compressing…";
+    try {
+      const dataUrl = await compressGalleryImage(file);
+      state.cfg.payQr = dataUrl;
+      if (qrPrev) qrPrev.innerHTML = `<img src="${esc(dataUrl)}" alt="Payment QR preview" style="max-height:170px;max-width:100%;border-radius:10px;background:#fff;padding:6px;object-fit:contain">`;
+      if (qrClr) qrClr.style.display = "inline-flex";
+      toast(`QR ready (${Math.round(dataUrl.length / 1024)} KB) — tap Save & Publish Live.`);
+    } catch (err) {
+      toast(err.message || "Could not load QR image.");
+    } finally {
+      qrPick.disabled = false; qrPick.textContent = "Upload QR Photo from Gallery";
+      qrFile.value = "";
+    }
+  };
+  if (qrClr) qrClr.onclick = () => {
+    state.cfg.payQr = "";
+    if (qrPrev) qrPrev.innerHTML = `<span class="muted">No QR photo uploaded yet</span>`;
+    qrClr.style.display = "none";
+  };
+
   const sv = $("#cSave");
   if (sv) sv.onclick = async () => {
     const spUrl = $("#cSpUrl").value.trim();
@@ -651,6 +941,8 @@ function render() {
       adsEnabled: $("#cAdsOn").checked,
       preRollSec: Math.max(3, Math.min(30, parseInt($("#cSec").value, 10) || 5)),
       preRollEvery: Math.max(1, Math.min(10, parseInt($("#cEvery").value, 10) || 1)),
+      appOpenSec: Math.max(3, Math.min(30, parseInt($("#cAppOpen").value, 10) || 5)),
+      midRollMin: Math.max(1, Math.min(60, parseInt($("#cMidMin").value, 10) || 10)),
       bannerCode: ($("#cBanner").value.trim() || DEFAULT_BANNER).slice(0, 4000),
       sponsorTitle: $("#cSpTitle").value.trim().slice(0, 120),
       sponsorDesc: $("#cSpDesc").value.trim().slice(0, 240),
@@ -660,6 +952,7 @@ function render() {
       upiId: upiId.slice(0, 120),
       payeeName: ($("#cPayee").value.trim() || "Net Box VIP").slice(0, 80),
       payUrl: payUrl.slice(0, 500),
+      payQr: safeImgSrc(state.cfg.payQr || ""),
       updateEnabled: updOn,
       updateVersion: updVer,
       updateTitle: ($("#cUpdTitle").value.trim() || "New Update Available!").slice(0, 120),
