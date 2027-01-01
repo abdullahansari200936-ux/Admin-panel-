@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NB Admin">
+<link rel="manifest" href="./admin-manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./admin-icon-192.png">
+<link rel="apple-touch-icon" href="./admin-apple-touch-icon.png">
+<title>Net Box — Owner Admin Panel</title>
+<style>
+:root{
+  --bg:#090a10;--card:#131520;--card2:#1a1d2b;--line:rgba(255,255,255,.1);
+  --txt:#f3f4f6;--dim:#9ca3af;--gold:#fbbf24;--gold2:#d97706;--green:#34d399;--red:#f87171;--blue:#60a5fa;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top right,#1f1912 0%,#090a10 42%,#07080d 100%);color:var(--txt);min-height:100dvh;padding-bottom:84px}
+header{position:sticky;top:0;z-index:20;background:rgba(9,10,16,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(251,191,36,.24),rgba(217,119,6,.2));border:1px solid rgba(251,191,36,.5);color:var(--gold);flex-shrink:0}
+.brand h1{margin:0;font-size:16px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font-size:11px;color:var(--dim)}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:9px 13px;border-radius:11px;font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#fbbf24;color:#111;font-weight:800}
+.btn-green{background:rgba(16,185,129,.18);border-color:rgba(52,211,153,.5);color:#6ee7b7}
+.btn-red{background:rgba(239,68,68,.16);border-color:rgba(248,113,113,.45);color:#fca5a5}
+.btn-blue{background:rgba(59,130,246,.18);border-color:rgba(96,165,250,.45);color:#93c5fd}
+.wrap{max-width:960px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.gate{max-width:430px;margin:10vh auto 0;padding:24px;border-radius:20px;background:var(--card);border:1px solid rgba(251,191,36,.32);text-align:center;display:grid;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.gate h2{margin:0;color:var(--gold);font-size:21px}
+.gate p{margin:0;color:var(--dim);font-size:13px;line-height:1.5}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{padding:14px;border-radius:15px;background:var(--card);border:1px solid var(--line)}
+.kpi span{display:block;font-size:11px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.kpi b{display:block;margin-top:5px;font-size:22px;font-weight:900}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.tab{flex:0 0 auto;padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);font-size:12.5px;font-weight:800;cursor:pointer}
+.tab.on{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.55);color:#fde68a}
+.card{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:12px}
+.card h2{margin:0;font-size:15.5px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:11.5px;font-weight:700;cursor:pointer}
+.pill.on{background:#f3f4f6;color:#111;border-color:#f3f4f6}
+.item{padding:13px;border-radius:14px;background:var(--card2);border:1px solid var(--line);display:grid;gap:9px}
+.item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.item-meta{display:grid;gap:3px;min-width:0}
+.item-meta b{font-size:13.5px;word-break:break-all}
+.item-meta span{font-size:11.5px;color:var(--dim);word-break:break-all}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+.badge-pending{background:rgba(245,158,11,.2);color:#fde68a;border:1px solid rgba(251,191,36,.4)}
+.badge-approved,.badge-active{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
+.badge-rejected,.badge-off{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+label.fld{display:grid;gap:5px;font-size:12px;font-weight:700;color:#d1d5db}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.15);background:#0c0e16;color:#fff;font-size:13px;font-family:inherit}
+textarea{min-height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13.5px;font-weight:700}
+.toggle-row input{width:20px;height:20px;accent-color:#f59e0b;cursor:pointer}
+.preview-box{display:flex;justify-content:center;align-items:center;padding:12px;border-radius:14px;background:rgba(0,0,0,.35);border:1px dashed rgba(255,255,255,.18);min-height:120px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;border:1px solid rgba(255,255,255,.2);padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:700;z-index:50;box-shadow:0 12px 30px rgba(0,0,0,.6);display:none}
+.toast.show{display:block}
+.muted{color:var(--dim);font-size:12px;margin:0;line-height:1.45}
+@media(max-width:640px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2,.grid3{grid-template-columns:1fr}
+}
+</style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-ico">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18l-2-11-4.5 4L12 5l-2.5 6L5 7l-2 11z"/></svg>
+    </div>
+    <div>
+      <h1>Net Box Admin</h1>
+      <small id="hdrUser">Owner Control Panel</small>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <button type="button" class="btn btn-gold" id="btnInstallApp" style="display:none">Install App</button>
+    <button type="button" class="btn" id="btnRefresh" style="display:none">Refresh</button>
+    <button type="button" class="btn btn-red" id="btnLogout" style="display:none">Log out</button>
+  </div>
+</header>
+
+<main class="wrap" id="appRoot">
+  <div class="gate">
+    <h2>Loading…</h2>
+    <p>Connecting to Net Box Admin services.</p>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="toast" id="offlineBanner" style="bottom:64px;background:#b45309;border-color:#fbbf24">Offline — Internet reconnect karo</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  query,
+  limit,
+  getDocs,
+  serverTimestamp,
+  writeBatch
+} from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
+const FB_CFG = {
+  projectId: "hazel-range-kzp2g",
+  appId: "1:1076159711443:web:6235635a1b684db463ec26",
+  apiKey: "AIzaSyCjkwMYTnG3nGxX0N_6pyAeV8x9RPT2lWM",
+  authDomain: "hazel-range-kzp2g.firebaseapp.com",
+  firestoreDatabaseId: "ai-studio-remixmoviechest-6492da73-b0d9-4575-bf78-4770fb1248c6",
+  storageBucket: "hazel-range-kzp2g.firebasestorage.app",
+  messagingSenderId: "1076159711443"
+};
+
+const OWNER_EMAIL = "abdullahansari200936@gmail.com";
+const UPI_RE = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
+const DEFAULT_UPI = "7037393343@superyes";
+const DEFAULT_BANNER = `<script>
+  atOptions = {
+    'key' : 'bdc7932cf7dbb7087ebd1bf9311e996b',
+    'format' : 'iframe',
+    'height' : 300,
+    'width' : 160,
+    'params' : {}
+  };
+<\/script>
+<script data-cfasync="false" src="https://bancadeltempoidea.org/22/bdc7932cf7dbb7087ebd1bf9311e996b"><\/script>`;
+
+const PLAN_DAYS = { monthly: 30, yearly: 365, lifetime: 36500 };
+
+const app = initializeApp(FB_CFG);
+const auth = getAuth(app);
+const db = getFirestore(app, FB_CFG.firestoreDatabaseId);
+const googleProvider = new GoogleAuthProvider();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const safeHttpUrl = u => {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  try {
+    const p = new URL(s);
+    return (p.protocol === "https:" || p.protocol === "http:") ? p.href : "";
+  } catch { return ""; }
+};
+const toast = msg => {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._tId);
+  window._tId = setTimeout(() => el.classList.remove("show"), 2600);
+};
+const fmtDate = ms => ms ? new Date(ms).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtTs = ts => ts?.seconds ? new Date(ts.seconds * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "Just now";
+const parseAdHeight = code => {
+  const m = String(code || "").match(/['"]height['"]\s*:\s*(\d+)/i);
+  return Math.max(60, Math.min(360, m ? parseInt(m[1], 10) : 90)) + 12;
+};
+const makePreviewIframe = code => {
+  const h = parseAdHeight(code);
+  const docHtml = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:4px 0;background:transparent;display:flex;justify-content:center;align-items:center;min-height:100%;overflow:hidden}</style></head><body>${code}</body></html>`;
+  return `<iframe title="Ad Preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" scrolling="no" style="width:100%;border:0;height:${h}px;background:transparent" srcdoc="${esc(docHtml)}"></iframe>`;
+};
+
+const safeImgSrc = u => {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  if (s.length <= 220000 && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return s;
+  return s.length <= 500 ? safeHttpUrl(s) : "";
+};
+const compressGalleryImage = file => new Promise((resolve, reject) => {
+  if (!file || !/^image\//.test(file.type || "")) return reject(new Error("Please pick an image file."));
+  const reader = new FileReader();
+  reader.onerror = () => reject(new Error("Could not read image."));
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => reject(new Error("Invalid image file."));
+    img.onload = () => {
+      const maxDim = 480;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      let out = canvas.toDataURL("image/jpeg", 0.78);
+      if (out.length > 180000) out = canvas.toDataURL("image/jpeg", 0.56);
+      if (out.length > 215000) {
+        const c2 = document.createElement("canvas");
+        c2.width = Math.max(1, Math.round(w * 0.65));
+        c2.height = Math.max(1, Math.round(h * 0.65));
+        c2.getContext("2d").drawImage(canvas, 0, 0, c2.width, c2.height);
+        out = c2.toDataURL("image/jpeg", 0.55);
+      }
+      if (out.length > 219000) return reject(new Error("Image too large. Choose a simpler photo."));
+      resolve(out);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+const AD_SLOTS = [
+  { id: "appopen",  label: "App Open Fullscreen Popup", desc: "Puri screen 5s lock jab app open ho" },
+  { id: "home1",    label: "Home Top Banner",           desc: "Home screen carousel ke neeche" },
+  { id: "home2",    label: "Home Middle Banner",        desc: "Home rows ke beech me" },
+  { id: "home3",    label: "Home Bottom Banner",        desc: "All movies section ke upar" },
+  { id: "search",   label: "Search Page Banner",        desc: "Search box ke neeche" },
+  { id: "history",  label: "History Page Banner",       desc: "Watch history list ke upar" },
+  { id: "download", label: "Download Tab Banner",       desc: "In-App Downloads page par" },
+  { id: "stream1",  label: "Movie Modal Top Banner",    desc: "Player modal ke upar" },
+  { id: "stream2",  label: "Movie Modal Bottom Banner", desc: "Recommendations ke upar" },
+  { id: "midroll",  label: "Mid-Movie Popup Break",     desc: "Movie chalte waqt beech me popup" }
+];
+const emptySlot = id => ({
+  slotId: id,
+  mode: "default",
+  bannerCode: "",
+  sponsorTitle: "",
+  sponsorDesc: "",
+  sponsorCta: "Visit",
+  sponsorImg: "",
+  sponsorUrl: ""
+});
+
+const state = {
+  user: null,
+  isAdmin: false,
+  tab: "requests",
+  reqFilter: "pending",
+  openSlotId: "home1",
+  requests: [],
+  subs: [],
+  slots: Object.fromEntries(AD_SLOTS.map(s => [s.id, emptySlot(s.id)])),
+  cfg: {
+    adsEnabled: true,
+    preRollSec: 5,
+    preRollEvery: 1,
+    appOpenSec: 5,
+    midRollMin: 10,
+    bannerCode: DEFAULT_BANNER,
+    sponsorTitle: "",
+    sponsorDesc: "",
+    sponsorCta: "Visit",
+    sponsorImg: "",
+    sponsorUrl: "",
+    upiId: DEFAULT_UPI,
+    payeeName: "Net Box VIP",
+    payUrl: "",
+    payQr: "",
+    updateEnabled: false,
+    updateVersion: "1.1",
+    updateTitle: "New Update Available!",
+    updateNotes: "Faster servers and bug fixes.",
+    updateUrl: "https://abdullahansari200936-ux.github.io/Movie-app-/",
+    updateForce: false
+  }
+};
+
+async function checkIsAdmin(user) {
+  if (!user) return false;
+  if (user.emailVerified && user.email === OWNER_EMAIL) return true;
+  try {
+    const snap = await getDoc(doc(db, "admins", user.uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+async function loadAllData() {
+  if (!state.isAdmin) return;
+  try {
+    const [cfgSnap, reqSnap, subSnap, slotSnap] = await Promise.all([
+      getDoc(doc(db, "netboxConfig", "monetization")),
+      getDocs(query(collection(db, "netboxPaymentRequests"), limit(50))),
+      getDocs(query(collection(db, "netboxSubscriptions"), limit(50))),
+      getDocs(query(collection(db, "netboxAdSlots"), limit(20)))
+    ]);
+    if (cfgSnap.exists()) {
+      const d = cfgSnap.data();
+      state.cfg = {
+        ...state.cfg,
+        ...d,
+        appOpenSec: Number(d.appOpenSec) || 5,
+        midRollMin: Number(d.midRollMin) || 10,
+        bannerCode: d.bannerCode || DEFAULT_BANNER,
+        upiId: d.upiId || DEFAULT_UPI
+      };
+    }
+    const nextSlots = Object.fromEntries(AD_SLOTS.map(s => [s.id, emptySlot(s.id)]));
+    slotSnap.docs.forEach(docSnap => {
+      const d = docSnap.data();
+      if (d && nextSlots[docSnap.id]) {
+        nextSlots[docSnap.id] = { ...nextSlots[docSnap.id], ...d, slotId: docSnap.id };
+      }
+    });
+    state.slots = nextSlots;
+    state.requests = reqSnap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    state.subs = subSnap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+    render();
+  } catch (e) {
+    toast("Load failed: " + (e.message || e));
+    render();
+  }
+}
+
+async function approveRequest(req) {
+  const days = PLAN_DAYS[req.plan] || 30;
+  const untilMs = req.plan === "lifetime" ? Date.now() + 36500 * 86400000 : Date.now() + days * 86400000;
+  const batch = writeBatch(db);
+  batch.update(doc(db, "netboxPaymentRequests", req.id), {
+    status: "approved",
+    updatedAt: serverTimestamp()
+  });
+  batch.set(doc(db, "netboxSubscriptions", req.uid), {
+    uid: req.uid,
+    email: req.email,
+    active: true,
+    plan: req.plan,
+    untilMs,
+    note: `Approved UTR: ${req.utr}`.slice(0, 300),
+    updatedAt: serverTimestamp()
+  });
+  await batch.commit();
+  toast(`VIP activated for ${req.email}!`);
+  await loadAllData();
+}
+
+async function rejectRequest(req) {
+  await updateDoc(doc(db, "netboxPaymentRequests", req.id), {
+    status: "rejected",
+    updatedAt: serverTimestamp()
+  });
+  toast("Request rejected.");
+  await loadAllData();
+}
+
+async function deleteRequest(req) {
+  await deleteDoc(doc(db, "netboxPaymentRequests", req.id));
+  toast("Request deleted.");
+  await loadAllData();
+}
+
+async function setVipStatus({ uid, email, active, plan, days, note }) {
+  const cleanUid = String(uid || "").trim();
+  if (!/^[a-zA-Z0-9_\-]{1,128}$/.test(cleanUid)) {
+    toast("Valid Firebase UID daalo (letters, numbers, _, -).");
+    return;
+  }
+  const existing = state.subs.find(s => s.uid === cleanUid);
+  const baseMs = (existing?.active && existing.untilMs > Date.now()) ? existing.untilMs : Date.now();
+  const untilMs = !active ? 0 : (plan === "lifetime" ? Date.now() + 36500 * 86400000 : baseMs + (days || PLAN_DAYS[plan] || 30) * 86400000);
+  const payload = {
+    uid: cleanUid,
+    email: String(email || existing?.email || "").trim().slice(0, 180),
+    active: !!active,
+    plan: active ? (plan || "monthly") : "",
+    untilMs,
+    note: String(note || (active ? "Updated via Admin Panel" : "Revoked via Admin Panel")).slice(0, 300),
+    updatedAt: serverTimestamp()
+  };
+  await setDoc(doc(db, "netboxSubscriptions", cleanUid), payload);
+  toast(active ? "VIP updated!" : "VIP revoked — ads restored.");
+  await loadAllData();
+}
+
+function renderLogin() {
+  $("#hdrUser").textContent = "Sign in required";
+  $("#btnRefresh").style.display = "none";
+  $("#btnLogout").style.display = "none";
+  $("#appRoot").innerHTML = `
+    <div class="gate">
+      <h2>Owner Admin Login</h2>
+      <p>Sign in with your verified Owner Google account (<b>${esc(OWNER_EMAIL)}</b>) to manage Net Box ads, UPI payments, and VIP users.</p>
+      <button type="button" class="btn btn-gold" id="btnGoogleLogin" style="padding:12px 16px;font-size:14px">Sign in with Google</button>
+      <p class="muted" id="loginErr"></p>
+    </div>`;
+  const authErrMsg = e => {
+    const code = String(e?.code || "");
+    const msg = String(e?.message || "");
+    if (code === "auth/unauthorized-domain" || /unauthorized-domain/i.test(msg)) {
+      const h = location.hostname || "yeh domain";
+      return `Yeh domain ("${h}") Firebase me Authorized nahi hai. Live preview link par kholo, ya Firebase Console (hazel-range-kzp2g) → Authentication → Settings → Authorized domains me "${h}" add karo.`;
+    }
+    if (code === "auth/popup-blocked") return "Browser ne popup block kar diya — popup allow karo ya Chrome me kholo.";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "Login window band ho gayi — dobara try karo.";
+    if (code === "auth/network-request-failed") return "Internet connection check karke dobara try karo.";
+    return msg || "Login failed.";
+  };
+  $("#btnGoogleLogin").onclick = () => {
+    const errEl = $("#loginErr");
+    errEl.style.color = "#6ee7b7";
+    errEl.textContent = "Opening Google Login…";
+    signInWithPopup(auth, googleProvider).catch(e => {
+      errEl.style.color = "#fca5a5";
+      errEl.textContent = authErrMsg(e);
+    });
+  };
+}
+
+function renderDenied() {
+  $("#hdrUser").textContent = state.user?.email || "Not authorized";
+  $("#btnRefresh").style.display = "none";
+  $("#btnLogout").style.display = "inline-flex";
+  $("#appRoot").innerHTML = `
+    <div class="gate" style="border-color:rgba(248,113,113,.4)">
+      <h2 style="color:var(--red)">Access Denied</h2>
+      <p>Logged in as <b>${esc(state.user?.email || "")}</b>.<br>Sirf verified Owner account (<b>${esc(OWNER_EMAIL)}</b>) hi is Admin Panel ko access kar sakta hai.</p>
+      <button type="button" class="btn btn-red" id="btnSwitchAcct">Log out & Switch Account</button>
+    </div>`;
+  $("#btnSwitchAcct").onclick = () => signOut(auth);
+}
+
+function renderRequestsTab() {
+  const list = state.reqFilter === "all" ? state.requests : state.requests.filter(r => r.status === state.reqFilter);
+  return `
+    <div class="card">
+      <h2>
+        <span>Payment Requests (UTR Queue)</span>
+        <div class="pills">
+          ${["pending", "approved", "rejected", "all"].map(f => `<button type="button" class="pill${state.reqFilter === f ? " on" : ""}" data-rf="${f}">${f}</button>`).join("")}
+        </div>
+      </h2>
+      ${list.length ? list.map(r => `
+        <div class="item">
+          <div class="item-top">
+            <div class="item-meta">
+              <b>${esc(r.email)} · ₹${esc(r.price)} (${esc(r.plan)})</b>
+              <span>UTR: <strong style="color:#fde68a">${esc(r.utr)}</strong> · ${esc(fmtTs(r.createdAt))}</span>
+              <span>UID: ${esc(r.uid)}</span>
+            </div>
+            <span class="badge badge-${esc(r.status)}">${esc(r.status)}</span>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn" data-copy="${esc(r.utr)}">Copy UTR</button>
+            ${r.status !== "approved" ? `<button type="button" class="btn btn-green" data-approve="${esc(r.id)}">Approve & Activate VIP</button>` : ""}
+            ${r.status === "pending" ? `<button type="button" class="btn btn-red" data-reject="${esc(r.id)}">Reject</button>` : ""}
+            <button type="button" class="btn" data-del="${esc(r.id)}">Delete</button>
+          </div>
+        </div>
+      `).join("") : `<p class="muted">No ${esc(state.reqFilter)} payment requests right now.</p>`}
+    </div>`;
+}
+
+function renderUsersTab() {
+  return `
+    <div class="card">
+      <h2><span>Manual Grant VIP (by User UID)</span></h2>
+      <div class="grid3">
+        <label class="fld">User Firebase UID<input id="mUid" placeholder="Paste user UID"></label>
+        <label class="fld">Email (optional)<input id="mEmail" type="email" placeholder="user@gmail.com"></label>
+        <label class="fld">Plan<select id="mPlan"><option value="monthly">Monthly (30 days)</option><option value="yearly">Yearly (365 days)</option><option value="lifetime">Lifetime</option></select></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-gold" id="mGrant">Activate VIP</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span>All VIP Users (${state.subs.length})</span></h2>
+      ${state.subs.length ? state.subs.map(s => {
+        const live = s.active && (s.plan === "lifetime" || s.untilMs > Date.now());
+        return `
+        <div class="item">
+          <div class="item-top">
+            <div class="item-meta">
+              <b>${esc(s.email || s.uid)}</b>
+              <span>UID: ${esc(s.uid)}</span>
+              <span>Plan: ${esc(s.plan || "none")} · Expiry: ${s.plan === "lifetime" && live ? "Lifetime" : esc(fmtDate(s.untilMs))}</span>
+              ${s.note ? `<span>${esc(s.note)}</span>` : ""}
+            </div>
+            <span class="badge ${live ? "badge-active" : "badge-off"}">${live ? "ACTIVE VIP" : "INACTIVE"}</span>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-blue" data-ext30="${esc(s.uid)}">+30 Days</button>
+            <button type="button" class="btn btn-blue" data-ext365="${esc(s.uid)}">+1 Year</button>
+            <button type="button" class="btn btn-gold" data-life="${esc(s.uid)}">Set Lifetime</button>
+            ${live ? `<button type="button" class="btn btn-red" data-revoke="${esc(s.uid)}">Revoke VIP</button>` : ""}
+          </div>
+        </div>`;
+      }).join("") : `<p class="muted">No VIP subscribers yet. Approve a payment request or grant VIP manually above.</p>`}
+    </div>`;
+}
+
+function slotBadgeMeta(mode) {
+  if (mode === "code") return { txt: "CUSTOM CODE", cls: "badge-approved" };
+  if (mode === "photo") return { txt: "CUSTOM PHOTO", cls: "badge-pending" };
+  if (mode === "off") return { txt: "OFF", cls: "badge-rejected" };
+  return { txt: "DEFAULT", cls: "badge-off" };
+}
+
+function renderSlotsTab() {
+  const customCount = AD_SLOTS.filter(m => (state.slots[m.id]?.mode || "default") !== "default").length;
+  return `
+    <div class="card">
+      <h2>
+        <span>Per-Banner Ad Slots (${customCount} customized / ${AD_SLOTS.length})</span>
+      </h2>
+      <p class="muted">Har banner aur popup par alag-alag Adsterra code ya apna gallery poster lagao — ya kisi slot ko OFF kar do. Save karte hi Net Box me live update ho jayega!</p>
+      ${AD_SLOTS.map(meta => {
+        const s = state.slots[meta.id] || emptySlot(meta.id);
+        const bm = slotBadgeMeta(s.mode);
+        const isOpen = state.openSlotId === meta.id;
+        const imgPreview = safeImgSrc(s.sponsorImg || "");
+        return `
+        <div class="item" data-slot-card="${esc(meta.id)}" style="${isOpen ? "border-color:rgba(251,191,36,.45)" : ""}">
+          <div class="item-top" style="align-items:center;cursor:pointer" data-slot-toggle="${esc(meta.id)}">
+            <div class="item-meta">
+              <b>${esc(meta.label)}</b>
+              <span>${esc(meta.desc)} · ID: <code>${esc(meta.id)}</code></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px">
+              <span class="badge ${bm.cls}">${bm.txt}</span>
+              <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px">${isOpen ? "Close" : "Edit"}</button>
+            </div>
+          </div>
+          ${isOpen ? `
+            <div style="display:grid;gap:10px;padding-top:8px;border-top:1px solid var(--line)">
+              <div class="pills">
+                ${[
+                  ["default", "Use Default"],
+                  ["code", "Custom Ad Code"],
+                  ["photo", "Gallery Photo"],
+                  ["off", "Turn OFF"]
+                ].map(([mKey, mLbl]) => `<button type="button" class="pill${s.mode === mKey ? " on" : ""}" data-slot-mode="${esc(meta.id)}" data-mode="${mKey}">${mLbl}</button>`).join("")}
+              </div>
+              ${s.mode === "default" ? `<p class="muted">Ye slot <b>Ads & UPI Settings</b> wala Global Default banner/poster dikhayega.</p>` : ""}
+              ${s.mode === "off" ? `<p class="muted" style="color:#fca5a5">Ye banner/popup sabhi users ke liye hide rahega.</p>` : ""}
+              ${s.mode === "code" ? `
+                <label class="fld">Custom HTML / Adsterra Code (sirf "${esc(meta.label)}" ke liye)
+                  <textarea id="slotCode_${esc(meta.id)}" placeholder="Paste unique Adsterra / ad network script here…">${esc(s.bannerCode)}</textarea>
+                </label>
+                <div class="actions">
+                  <button type="button" class="btn" data-slot-prev="${esc(meta.id)}">Preview Code</button>
+                  <button type="button" class="btn" data-slot-defcode="${esc(meta.id)}">Copy Default Code</button>
+                </div>
+                <div class="preview-box" id="slotPrevBox_${esc(meta.id)}">${s.bannerCode ? makePreviewIframe(s.bannerCode) : `<span class="muted">No custom code pasted yet</span>`}</div>
+              ` : ""}
+              ${s.mode === "photo" ? `
+                <div class="fld">Gallery Photo Poster (sirf "${esc(meta.label)}" ke liye)
+                  <div class="actions" style="align-items:center">
+                    <input type="file" id="slotFile_${esc(meta.id)}" accept="image/*" style="display:none" data-slot-file="${esc(meta.id)}">
+                    <button type="button" class="btn btn-blue" data-slot-pick="${esc(meta.id)}">Choose Photo from Gallery</button>
+                    <button type="button" class="btn btn-red" data-slot-clearimg="${esc(meta.id)}" style="${imgPreview ? "" : "display:none"}">Remove Photo</button>
+                  </div>
+                  <div class="preview-box" id="slotImgPrev_${esc(meta.id)}" style="min-height:84px">
+                    ${imgPreview ? `<img src="${esc(imgPreview)}" alt="Slot poster" style="max-height:140px;max-width:100%;border-radius:10px;object-fit:contain">` : `<span class="muted">No photo chosen yet</span>`}
+                  </div>
+                </div>
+                <div class="grid2">
+                  <label class="fld">Title (optional)<input id="slotTitle_${esc(meta.id)}" value="${esc(s.sponsorTitle)}" placeholder="Optional title"></label>
+                  <label class="fld">CTA Button (optional)<input id="slotCta_${esc(meta.id)}" value="${esc(s.sponsorCta || "Visit")}" placeholder="Visit"></label>
+                </div>
+                <label class="fld">Subtitle (optional)<input id="slotDesc_${esc(meta.id)}" value="${esc(s.sponsorDesc)}" placeholder="Short offer text"></label>
+                <label class="fld">Click Link (optional, https://)<input id="slotUrl_${esc(meta.id)}" type="url" value="${esc(s.sponsorUrl)}" placeholder="https://…"></label>
+              ` : ""}
+              <div class="actions">
+                <button type="button" class="btn btn-gold" data-slot-save="${esc(meta.id)}">Save This Slot Live</button>
+                <button type="button" class="btn" data-slot-reset="${esc(meta.id)}">Reset Default</button>
+              </div>
+              <p class="muted" id="slotMsg_${esc(meta.id)}"></p>
+            </div>
+          ` : ""}
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function renderSettingsTab() {
+  const c = state.cfg;
+  return `
+    <div class="card">
+      <h2><span>Live Global Ads & Payment Config</span></h2>
+      <label class="toggle-row">
+        <span>Show Ads to Free Users (Master Switch)</span>
+        <input type="checkbox" id="cAdsOn" ${c.adsEnabled ? "checked" : ""}>
+      </label>
+      <div class="grid2">
+        <label class="fld">App Open Lock (seconds, 3–30)<input id="cAppOpen" type="number" min="3" max="30" value="${esc(c.appOpenSec || 5)}"></label>
+        <label class="fld">Mid-Movie Break (minutes, 1–60)<input id="cMidMin" type="number" min="1" max="60" value="${esc(c.midRollMin || 10)}"></label>
+      </div>
+      <div class="grid2">
+        <label class="fld">Pre-roll Countdown (seconds, 3–30)<input id="cSec" type="number" min="3" max="30" value="${esc(c.preRollSec)}"></label>
+        <label class="fld">Show Pre-roll Every Nth Stream (1–10)<input id="cEvery" type="number" min="1" max="10" value="${esc(c.preRollEvery)}"></label>
+      </div>
+      <label class="fld">Default Adsterra / External Banner Code (HTML)
+        <textarea id="cBanner">${esc(c.bannerCode)}</textarea>
+      </label>
+      <div class="actions">
+        <button type="button" class="btn" id="cResetAd">Reset Default Adsterra 160×300</button>
+        <button type="button" class="btn" id="cPreviewAd">Preview Banner</button>
+      </div>
+      <div class="preview-box" id="adPreviewBox">${c.bannerCode ? makePreviewIframe(c.bannerCode) : `<span class="muted">No banner code</span>`}</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <h2 style="font-size:14px">Own Sponsor Ad Poster (shows instead of Adsterra when photo is selected)</h2>
+      <div class="grid2">
+        <label class="fld">Sponsor Title (optional)<input id="cSpTitle" value="${esc(c.sponsorTitle)}" placeholder="Optional title"></label>
+        <label class="fld">CTA Button (optional)<input id="cSpCta" value="${esc(c.sponsorCta)}" placeholder="Visit"></label>
+      </div>
+      <label class="fld">Sponsor Subtitle (optional)<input id="cSpDesc" value="${esc(c.sponsorDesc)}" placeholder="Short offer text"></label>
+      <label class="fld">Sponsor Link (optional, https://)<input id="cSpUrl" type="url" value="${esc(c.sponsorUrl)}" placeholder="https://…"></label>
+      <div class="fld">Sponsor Ad Poster (Choose from Gallery)
+        <div class="actions" style="align-items:center">
+          <input type="file" id="cSpFile" accept="image/*" style="display:none">
+          <button type="button" class="btn btn-blue" id="cSpPickBtn">Choose Photo from Gallery</button>
+          <button type="button" class="btn btn-red" id="cSpImgClear" style="${c.sponsorImg ? "" : "display:none"}">Remove Photo</button>
+        </div>
+        <div class="preview-box" id="cSpImgPreview" style="min-height:84px">
+          ${safeImgSrc(c.sponsorImg) ? `<img src="${esc(safeImgSrc(c.sponsorImg))}" alt="Poster preview" style="max-height:130px;max-width:100%;border-radius:10px;object-fit:contain">` : `<span class="muted">No poster selected (optional)</span>`}
+        </div>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <h2 style="font-size:14px">App Update Popup (Pause App & Notify Users)</h2>
+      <label class="toggle-row">
+        <span>Enable Update Popup in Net Box</span>
+        <input type="checkbox" id="cUpdOn" ${c.updateEnabled ? "checked" : ""}>
+      </label>
+      <label class="toggle-row">
+        <span>Force Update (Hide "Later" Button)</span>
+        <input type="checkbox" id="cUpdForce" ${c.updateForce ? "checked" : ""}>
+      </label>
+      <div class="grid2">
+        <label class="fld">New Version (e.g. 1.1, 2.0)<input id="cUpdVer" value="${esc(c.updateVersion)}" placeholder="1.1"></label>
+        <label class="fld">Popup Title<input id="cUpdTitle" value="${esc(c.updateTitle)}" placeholder="New Update Available!"></label>
+      </div>
+      <label class="fld">What's New / Message<textarea id="cUpdNotes" style="min-height:70px;font-family:inherit" placeholder="Bug fixes, faster servers…">${esc(c.updateNotes)}</textarea></label>
+      <label class="fld">Update Download Link (https://)<input id="cUpdUrl" type="url" value="${esc(c.updateUrl)}" placeholder="https://github.com/…/releases/latest"></label>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <h2 style="font-size:14px">Owner Payment Details</h2>
+      <div class="grid2">
+        <label class="fld">UPI ID<input id="cUpi" value="${esc(c.upiId)}" placeholder="7037393343@superyes"></label>
+        <label class="fld">Payee Name<input id="cPayee" value="${esc(c.payeeName)}" placeholder="Net Box VIP"></label>
+      </div>
+      <label class="fld">Razorpay / Stripe Payment Link (optional, https://)<input id="cPayUrl" type="url" value="${esc(c.payUrl)}" placeholder="https://…"></label>
+      <div class="fld">Payment QR Code (PhonePe / GPay / Paytm / SuperMoney — Recommended!)
+        <p class="muted">Personal UPI links par PhonePe/GPay security error dete hain — apna QR screenshot upload karo, users 100% bina error scan/pay kar payenge!</p>
+        <div class="actions" style="align-items:center">
+          <input type="file" id="cQrFile" accept="image/*" style="display:none">
+          <button type="button" class="btn btn-blue" id="cQrPickBtn">Upload QR Photo from Gallery</button>
+          <button type="button" class="btn btn-red" id="cQrImgClear" style="${safeImgSrc(c.payQr || "") ? "" : "display:none"}">Remove QR</button>
+        </div>
+        <div class="preview-box" id="cQrImgPreview" style="min-height:90px">
+          ${safeImgSrc(c.payQr || "") ? `<img src="${esc(safeImgSrc(c.payQr))}" alt="Payment QR preview" style="max-height:170px;max-width:100%;border-radius:10px;background:#fff;padding:6px;object-fit:contain">` : `<span class="muted">No QR photo uploaded yet</span>`}
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-gold" id="cSave" style="padding:12px 18px">Save & Publish Live</button>
+      </div>
+      <p class="muted" id="cMsg">Saved changes immediately apply to Net Box users on their next reload. Net Box app version: <b>1.0</b> (set a higher version like <b>1.1</b> to trigger the update popup).</p>
+    </div>`;
+}
+
+function render() {
+  if (!state.user) return renderLogin();
+  if (!state.isAdmin) return renderDenied();
+  $("#hdrUser").textContent = state.user.email;
+  $("#btnRefresh").style.display = "inline-flex";
+  $("#btnLogout").style.display = "inline-flex";
+
+  const pendingCount = state.requests.filter(r => r.status === "pending").length;
+  const activeVipCount = state.subs.filter(s => s.active && (s.plan === "lifetime" || s.untilMs > Date.now())).length;
+  const customSlotsCount = AD_SLOTS.filter(m => (state.slots[m.id]?.mode || "default") !== "default").length;
+
+  $("#appRoot").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><span>Pending UTR</span><b style="color:var(--gold)">${pendingCount}</b></div>
+      <div class="kpi"><span>Active VIP</span><b style="color:var(--green)">${activeVipCount}</b></div>
+      <div class="kpi"><span>Global Ads</span><b style="color:${state.cfg.adsEnabled ? "var(--green)" : "var(--red)"}">${state.cfg.adsEnabled ? "ON" : "OFF"}</b></div>
+      <div class="kpi"><span>Custom Slots</span><b style="color:var(--blue)">${customSlotsCount}/${AD_SLOTS.length}</b></div>
+    </div>
+    <div class="tabs">
+      <button type="button" class="tab${state.tab === "requests" ? " on" : ""}" data-tab="requests">Payment Requests (${pendingCount})</button>
+      <button type="button" class="tab${state.tab === "slots" ? " on" : ""}" data-tab="slots">Ad Slots (${AD_SLOTS.length})</button>
+      <button type="button" class="tab${state.tab === "users" ? " on" : ""}" data-tab="users">VIP Users (${activeVipCount})</button>
+      <button type="button" class="tab${state.tab === "settings" ? " on" : ""}" data-tab="settings">Global Settings</button>
+    </div>
+    ${state.tab === "requests" ? renderRequestsTab() : state.tab === "slots" ? renderSlotsTab() : state.tab === "users" ? renderUsersTab() : renderSettingsTab()}
+  `;
+
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+  document.querySelectorAll("[data-slot-toggle]").forEach(el => el.onclick = () => {
+    const id = el.dataset.slotToggle;
+    state.openSlotId = state.openSlotId === id ? "" : id;
+    render();
+  });
+  document.querySelectorAll("[data-slot-mode]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotMode;
+    const s = state.slots[id] || emptySlot(id);
+    // Preserve typed fields before re-render
+    const cEl = $("#slotCode_" + id); if (cEl) s.bannerCode = cEl.value;
+    const tEl = $("#slotTitle_" + id); if (tEl) s.sponsorTitle = tEl.value;
+    const dEl = $("#slotDesc_" + id); if (dEl) s.sponsorDesc = dEl.value;
+    const ctEl = $("#slotCta_" + id); if (ctEl) s.sponsorCta = ctEl.value;
+    const uEl = $("#slotUrl_" + id); if (uEl) s.sponsorUrl = uEl.value;
+    s.mode = b.dataset.mode;
+    state.slots[id] = s;
+    render();
+  });
+  document.querySelectorAll("[data-slot-prev]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotPrev;
+    const code = ($("#slotCode_" + id)?.value || "").trim();
+    const box = $("#slotPrevBox_" + id);
+    if (box) box.innerHTML = code ? makePreviewIframe(code) : `<span class="muted">No custom code pasted yet</span>`;
+  });
+  document.querySelectorAll("[data-slot-defcode]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotDefcode;
+    const ta = $("#slotCode_" + id);
+    const box = $("#slotPrevBox_" + id);
+    if (ta) ta.value = state.cfg.bannerCode || DEFAULT_BANNER;
+    if (box) box.innerHTML = makePreviewIframe(state.cfg.bannerCode || DEFAULT_BANNER);
+    toast("Default banner code copied — edit its zone key & Save.");
+  });
+  document.querySelectorAll("[data-slot-pick]").forEach(b => b.onclick = () => {
+    const f = $("#slotFile_" + b.dataset.slotPick);
+    if (f) f.click();
+  });
+  document.querySelectorAll("[data-slot-file]").forEach(inp => inp.onchange = async e => {
+    const id = inp.dataset.slotFile;
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const pickBtn = document.querySelector(`[data-slot-pick="${id}"]`);
+    if (pickBtn) { pickBtn.disabled = true; pickBtn.textContent = "Compressing…"; }
+    try {
+      const dataUrl = await compressGalleryImage(file);
+      state.slots[id] = { ...(state.slots[id] || emptySlot(id)), sponsorImg: dataUrl };
+      const prev = $("#slotImgPrev_" + id);
+      if (prev) prev.innerHTML = `<img src="${esc(dataUrl)}" alt="Slot poster" style="max-height:140px;max-width:100%;border-radius:10px;object-fit:contain">`;
+      const clr = document.querySelector(`[data-slot-clearimg="${id}"]`);
+      if (clr) clr.style.display = "inline-flex";
+      toast(`Photo ready (${Math.round(dataUrl.length / 1024)} KB) — tap Save This Slot Live.`);
+    } catch (err) {
+      toast(err.message || "Could not load photo.");
+    } finally {
+      if (pickBtn) { pickBtn.disabled = false; pickBtn.textContent = "Choose Photo from Gallery"; }
+      inp.value = "";
+    }
+  });
+  document.querySelectorAll("[data-slot-clearimg]").forEach(b => b.onclick = () => {
+    const id = b.dataset.slotClearimg;
+    state.slots[id] = { ...(state.slots[id] || emptySlot(id)), sponsorImg: "" };
+    const prev = $("#slotImgPrev_" + id);
+    if (prev) prev.innerHTML = `<span class="muted">No photo chosen yet</span>`;
+    b.style.display = "none";
+  });
+  document.querySelectorAll("[data-slot-reset]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.slotReset;
+    const msg = $("#slotMsg_" + id);
+    b.disabled = true;
+    try {
+      await deleteDoc(doc(db, "netboxAdSlots", id)).catch(() => {});
+      state.slots[id] = emptySlot(id);
+      toast(`"${id}" reset to Global Default!`);
+      render();
+    } catch (err) {
+      if (msg) msg.textContent = "Reset failed: " + (err.message || err);
+      b.disabled = false;
+    }
+  });
+  document.querySelectorAll("[data-slot-save]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.slotSave;
+    const s = state.slots[id] || emptySlot(id);
+    const msg = $("#slotMsg_" + id);
+    const bannerCode = ($("#slotCode_" + id)?.value ?? s.bannerCode ?? "").trim().slice(0, 4000);
+    const sponsorTitle = ($("#slotTitle_" + id)?.value ?? s.sponsorTitle ?? "").trim().slice(0, 120);
+    const sponsorDesc = ($("#slotDesc_" + id)?.value ?? s.sponsorDesc ?? "").trim().slice(0, 240);
+    const sponsorCta = ($("#slotCta_" + id)?.value ?? s.sponsorCta ?? "Visit").trim().slice(0, 40) || "Visit";
+    const sponsorUrl = ($("#slotUrl_" + id)?.value ?? s.sponsorUrl ?? "").trim();
+    const sponsorImg = safeImgSrc(s.sponsorImg || "");
+    if (s.mode === "code" && !bannerCode) {
+      if (msg) msg.textContent = "Custom Ad Code mode ke liye pehle HTML ad code paste karo.";
+      return;
+    }
+    if (s.mode === "photo" && !sponsorImg && !(sponsorTitle && sponsorUrl)) {
+      if (msg) msg.textContent = "Gallery Photo mode ke liye pehle ek photo choose karo.";
+      return;
+    }
+    if (sponsorUrl && !safeHttpUrl(sponsorUrl)) {
+      if (msg) msg.textContent = "Click Link https:// ya http:// se shuru hona chahiye.";
+      return;
+    }
+    const payload = {
+      slotId: id,
+      mode: s.mode || "default",
+      bannerCode,
+      sponsorTitle,
+      sponsorDesc,
+      sponsorCta,
+      sponsorImg,
+      sponsorUrl: sponsorUrl.slice(0, 500),
+      updatedAt: serverTimestamp()
+    };
+    b.disabled = true; b.textContent = "Saving…";
+    try {
+      await setDoc(doc(db, "netboxAdSlots", id), payload);
+      state.slots[id] = { ...payload };
+      toast(`Slot "${id}" live updated!`);
+      render();
+    } catch (err) {
+      if (msg) msg.textContent = "Save failed: " + (err.message || err);
+      b.disabled = false; b.textContent = "Save This Slot Live";
+    }
+  });
+  document.querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { state.reqFilter = b.dataset.rf; render(); });
+  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast("UTR copied!"); }
+    catch { toast("Copy failed."); }
+  });
+  document.querySelectorAll("[data-approve]").forEach(b => b.onclick = async () => {
+    const req = state.requests.find(x => x.id === b.dataset.approve);
+    if (!req) return;
+    b.disabled = true; b.textContent = "Activating…";
+    try { await approveRequest(req); } catch (e) { toast(e.message || "Error"); b.disabled = false; b.textContent = "Approve & Activate VIP"; }
+  });
+  document.querySelectorAll("[data-reject]").forEach(b => b.onclick = async () => {
+    const req = state.requests.find(x => x.id === b.dataset.reject);
+    if (req) try { await rejectRequest(req); } catch (e) { toast(e.message || "Error"); }
+  });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const req = state.requests.find(x => x.id === b.dataset.del);
+    if (req) try { await deleteRequest(req); } catch (e) { toast(e.message || "Error"); }
+  });
+
+  const mg = $("#mGrant");
+  if (mg) mg.onclick = async () => {
+    try {
+      await setVipStatus({ uid: $("#mUid").value, email: $("#mEmail").value, active: true, plan: $("#mPlan").value });
+    } catch (e) { toast(e.message || "Grant failed"); }
+  };
+  document.querySelectorAll("[data-ext30]").forEach(b => b.onclick = () => setVipStatus({ uid: b.dataset.ext30, active: true, plan: "monthly", days: 30 }).catch(e => toast(e.message)));
+  document.querySelectorAll("[data-ext365]").forEach(b => b.onclick = () => setVipStatus({ uid: b.dataset.ext365, active: true, plan: "yearly", days: 365 }).catch(e => toast(e.message)));
+  document.querySelectorAll("[data-life]").forEach(b => b.onclick = () => setVipStatus({ uid: b.dataset.life, active: true, plan: "lifetime" }).catch(e => toast(e.message)));
+  document.querySelectorAll("[data-revoke]").forEach(b => b.onclick = () => setVipStatus({ uid: b.dataset.revoke, active: false }).catch(e => toast(e.message)));
+
+  const rst = $("#cResetAd");
+  if (rst) rst.onclick = () => { $("#cBanner").value = DEFAULT_BANNER; $("#adPreviewBox").innerHTML = makePreviewIframe(DEFAULT_BANNER); toast("Default Adsterra 160×300 loaded."); };
+  const prv = $("#cPreviewAd");
+  if (prv) prv.onclick = () => { const code = $("#cBanner").value.trim(); $("#adPreviewBox").innerHTML = code ? makePreviewIframe(code) : `<span class="muted">No banner code</span>`; };
+  const spPick = $("#cSpPickBtn");
+  const spFile = $("#cSpFile");
+  const spClr = $("#cSpImgClear");
+  const spPrev = $("#cSpImgPreview");
+  if (spPick && spFile) spPick.onclick = () => spFile.click();
+  if (spFile) spFile.onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    spPick.disabled = true; spPick.textContent = "Compressing…";
+    try {
+      const dataUrl = await compressGalleryImage(file);
+      state.cfg.sponsorImg = dataUrl;
+      spPrev.innerHTML = `<img src="${esc(dataUrl)}" alt="Poster preview" style="max-height:130px;max-width:100%;border-radius:10px;object-fit:contain">`;
+      if (spClr) spClr.style.display = "inline-flex";
+      toast(`Poster ready (${Math.round(dataUrl.length / 1024)} KB) — tap Save & Publish Live.`);
+    } catch (err) {
+      toast(err.message || "Could not load photo.");
+    } finally {
+      spPick.disabled = false; spPick.textContent = "Choose Photo from Gallery";
+      spFile.value = "";
+    }
+  };
+  if (spClr) spClr.onclick = () => {
+    state.cfg.sponsorImg = "";
+    spPrev.innerHTML = `<span class="muted">No poster selected (optional)</span>`;
+    spClr.style.display = "none";
+  };
+
+  const qrPick = $("#cQrPickBtn");
+  const qrFile = $("#cQrFile");
+  const qrClr = $("#cQrImgClear");
+  const qrPrev = $("#cQrImgPreview");
+  if (qrPick && qrFile) qrPick.onclick = () => qrFile.click();
+  if (qrFile) qrFile.onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    qrPick.disabled = true; qrPick.textContent = "Compressing…";
+    try {
+      const dataUrl = await compressGalleryImage(file);
+      state.cfg.payQr = dataUrl;
+      if (qrPrev) qrPrev.innerHTML = `<img src="${esc(dataUrl)}" alt="Payment QR preview" style="max-height:170px;max-width:100%;border-radius:10px;background:#fff;padding:6px;object-fit:contain">`;
+      if (qrClr) qrClr.style.display = "inline-flex";
+      toast(`QR ready (${Math.round(dataUrl.length / 1024)} KB) — tap Save & Publish Live.`);
+    } catch (err) {
+      toast(err.message || "Could not load QR image.");
+    } finally {
+      qrPick.disabled = false; qrPick.textContent = "Upload QR Photo from Gallery";
+      qrFile.value = "";
+    }
+  };
+  if (qrClr) qrClr.onclick = () => {
+    state.cfg.payQr = "";
+    if (qrPrev) qrPrev.innerHTML = `<span class="muted">No QR photo uploaded yet</span>`;
+    qrClr.style.display = "none";
+  };
+
+  const sv = $("#cSave");
+  if (sv) sv.onclick = async () => {
+    const spUrl = $("#cSpUrl").value.trim();
+    const spImg = safeImgSrc(state.cfg.sponsorImg || "");
+    const payUrl = $("#cPayUrl").value.trim();
+    const upiId = $("#cUpi").value.trim();
+    const updOn = $("#cUpdOn").checked;
+    const updVer = $("#cUpdVer").value.trim().slice(0, 40);
+    const updUrl = $("#cUpdUrl").value.trim();
+    if (spUrl && !safeHttpUrl(spUrl)) { $("#cMsg").textContent = "Sponsor URL must start with https:// or http://"; return; }
+    if (payUrl && !safeHttpUrl(payUrl)) { $("#cMsg").textContent = "Payment Link must start with https:// or http://"; return; }
+    if (upiId && !UPI_RE.test(upiId)) { $("#cMsg").textContent = "Enter a valid UPI ID (e.g. 7037393343@superyes)."; return; }
+    if (updUrl && !safeHttpUrl(updUrl)) { $("#cMsg").textContent = "Update Download Link must start with https:// or http://"; return; }
+    if (updOn && (!updVer || !updUrl)) { $("#cMsg").textContent = "To enable Update Popup, enter both Version and Download Link."; return; }
+    const payload = {
+      adsEnabled: $("#cAdsOn").checked,
+      preRollSec: Math.max(3, Math.min(30, parseInt($("#cSec").value, 10) || 5)),
+      preRollEvery: Math.max(1, Math.min(10, parseInt($("#cEvery").value, 10) || 1)),
+      appOpenSec: Math.max(3, Math.min(30, parseInt($("#cAppOpen").value, 10) || 5)),
+      midRollMin: Math.max(1, Math.min(60, parseInt($("#cMidMin").value, 10) || 10)),
+      bannerCode: ($("#cBanner").value.trim() || DEFAULT_BANNER).slice(0, 4000),
+      sponsorTitle: $("#cSpTitle").value.trim().slice(0, 120),
+      sponsorDesc: $("#cSpDesc").value.trim().slice(0, 240),
+      sponsorCta: ($("#cSpCta").value.trim() || "Visit").slice(0, 40),
+      sponsorImg: spImg,
+      sponsorUrl: spUrl.slice(0, 500),
+      upiId: upiId.slice(0, 120),
+      payeeName: ($("#cPayee").value.trim() || "Net Box VIP").slice(0, 80),
+      payUrl: payUrl.slice(0, 500),
+      payQr: safeImgSrc(state.cfg.payQr || ""),
+      updateEnabled: updOn,
+      updateVersion: updVer,
+      updateTitle: ($("#cUpdTitle").value.trim() || "New Update Available!").slice(0, 120),
+      updateNotes: $("#cUpdNotes").value.trim().slice(0, 600),
+      updateUrl: updUrl.slice(0, 500),
+      updateForce: $("#cUpdForce").checked,
+      updatedAt: serverTimestamp()
+    };
+    sv.disabled = true; sv.textContent = "Saving…";
+    try {
+      await setDoc(doc(db, "netboxConfig", "monetization"), payload);
+      state.cfg = { ...payload };
+      toast("Published live to Net Box!");
+      render();
+    } catch (e) {
+      $("#cMsg").textContent = "Save failed: " + (e.message || e);
+      sv.disabled = false; sv.textContent = "Save & Publish Live";
+    }
+  };
+}
+
+$("#btnRefresh").onclick = () => loadAllData();
+$("#btnLogout").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async user => {
+  state.user = user || null;
+  if (!user) {
+    state.isAdmin = false;
+    render();
+    return;
+  }
+  state.isAdmin = await checkIsAdmin(user);
+  if (state.isAdmin) await loadAllData();
+  else render();
+});
+
+// PWA Install Prompt & Service Worker registration (PWABuilder ready)
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./admin-sw.js", { scope: "./" }).catch(() => {});
+  });
+}
+let deferredInstallPrompt = null;
+const btnInstall = $("#btnInstallApp");
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (btnInstall && !isStandalone) {
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    btnInstall.style.display = "inline-flex";
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    btnInstall.style.display = "none";
+    toast("Admin Panel installed!");
+  });
+  if (isIOS) btnInstall.style.display = "inline-flex";
+  btnInstall.onclick = async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") btnInstall.style.display = "none";
+      deferredInstallPrompt = null;
+    } else if (isIOS) {
+      toast("Safari Share button dabao → Add to Home Screen.");
+    }
+  };
+}
+const offBanner = $("#offlineBanner");
+const syncOnline = () => { if (offBanner) offBanner.classList.toggle("show", !navigator.onLine); };
+window.addEventListener("online", syncOnline);
+window.addEventListener("offline", syncOnline);
+syncOnline();
+</script>
+</body>
+</html>
